@@ -1,0 +1,402 @@
+blueprint:
+  name: FRITZ!Box missed calls
+  description: >
+    Reads out missed calls from a to-do list (filled by the "FRITZ!Box call
+    announcement" blueprint), filtered by period (today, yesterday,
+    today + yesterday, all).
+    Assist with period ("missed calls today") reads out directly;
+    without period, the Assist satellite asks back which period.
+    Switch (e.g. for Google Home) or manual run: default period on the
+    selected media players. Cleans up the list every night.
+  domain: automation
+  author: airlephant
+  source_url: https://github.com/airlephant/ha-fritzbox-call-announcement/blob/main/blueprints/automation/airlephant/fritzbox_missed_calls.yaml
+  input:
+    language:
+      name: Language
+      description: Language of the spoken texts and the follow-up question.
+      default: en
+      selector:
+        select:
+          options:
+            - label: English
+              value: en
+            - label: Deutsch
+              value: de
+    todo_list:
+      name: To-do list with missed calls
+      selector:
+        entity:
+          domain: todo
+    default_period:
+      name: Default period
+      description: Used for switch/Google, manual run and unclear answers.
+      default: today_yesterday
+      selector:
+        select:
+          options:
+            - label: Today
+              value: today
+            - label: Yesterday
+              value: yesterday
+            - label: Today + yesterday
+              value: today_yesterday
+            - label: All
+              value: all
+    sentences:
+      name: Voice commands without period (with follow-up question)
+      default:
+        - "Do I have missed calls"
+        - "Missed calls"
+        - "Who called"
+      selector:
+        text:
+          multiple: true
+    sentences_period:
+      name: Voice commands with period
+      description: "{period} = today, yesterday, today and yesterday, all (also German words)"
+      default:
+        - "Missed calls {period}"
+        - "Who called {period}"
+        - "{period} missed calls"
+      selector:
+        text:
+          multiple: true
+    question:
+      name: Follow-up question text
+      description: Leave empty for the built-in text of the selected language.
+      default: ""
+      selector:
+        text:
+    trigger_switch:
+      name: Trigger switch (e.g. for Google Home)
+      description: >
+        input_boolean exposed to Google. Turning it on starts the
+        announcement (default period); it is turned off again automatically.
+      selector:
+        entity:
+          domain: input_boolean
+    tts_engine:
+      name: TTS engine (for switch / manual run)
+      selector:
+        entity:
+          domain: tts
+    media_players:
+      name: Media players (for switch / manual run)
+      selector:
+        entity:
+          domain: media_player
+          multiple: true
+    volume:
+      name: Announcement volume (%)
+      description: 0 = do not change volume
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 5
+          unit_of_measurement: "%"
+    delete_after_reading:
+      name: Delete entries after reading them out
+      default: true
+      selector:
+        boolean:
+    keep_days:
+      name: Keep entries (days)
+      description: Older entries are deleted by the nightly cleanup.
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 365
+          step: 1
+          unit_of_measurement: days
+    delete_completed:
+      name: Delete completed entries at next cleanup
+      description: Off = delete completed entries only after the days above.
+      default: true
+      selector:
+        boolean:
+    cleanup_time:
+      name: Cleanup time
+      default: "03:00:00"
+      selector:
+        time:
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: conversation
+    command: !input sentences
+    id: voice
+  - trigger: conversation
+    command: !input sentences_period
+    id: voice_period
+  - trigger: state
+    entity_id: !input trigger_switch
+    to: "on"
+    id: switch
+  - trigger: time
+    at: !input cleanup_time
+    id: cleanup
+  # internal steps of the follow-up question
+  - trigger: event
+    event_type: fritzbox_missed_calls_question
+    id: question
+  - trigger: event
+    event_type: fritzbox_missed_calls_read
+    id: read
+
+actions:
+  - variables:
+      lang: !input language
+      todo_list: !input todo_list
+      delete_after_reading: !input delete_after_reading
+      volume: !input volume
+      keep_days: !input keep_days
+      delete_completed: !input delete_completed
+      default_period: !input default_period
+      question_input: !input question
+      t: >
+        {{ {
+          'de': {'none': 'Keine verpassten Anrufe.',
+                 'none_for': 'Für {label} keine verpassten Anrufe.',
+                 'one': 'Du hast {label} einen verpassten Anruf: {list}.',
+                 'many': 'Du hast {label} {n} verpasste Anrufe: {list}.',
+                 'more_one': 'Außerdem ein weiterer offen.',
+                 'more': 'Außerdem {n} weitere offen.',
+                 'wait': 'Moment.',
+                 'question': 'Für heute, gestern oder alle?',
+                 'labels': {'today': 'heute', 'yesterday': 'gestern',
+                            'today_yesterday': 'heute und gestern', 'all': ''}},
+          'en': {'none': 'No missed calls.',
+                 'none_for': 'No missed calls for {label}.',
+                 'one': 'You have one missed call {label}: {list}.',
+                 'many': 'You have {n} missed calls {label}: {list}.',
+                 'more_one': 'One more is still open.',
+                 'more': '{n} more are still open.',
+                 'wait': 'One moment.',
+                 'question': 'Today, yesterday or all?',
+                 'labels': {'today': 'today', 'yesterday': 'yesterday',
+                            'today_yesterday': 'today and yesterday', 'all': ''}}
+        }[lang] }}
+      trigger_id: "{{ trigger.id if trigger is defined and trigger.id is defined else 'manual' }}"
+      period: >
+        {%- set p = '' -%}
+        {%- if trigger_id == 'voice_period' -%}
+          {%- set s = (trigger.slots.period | default('')) | lower -%}
+          {%- set has_t = 'heute' in s or 'today' in s -%}
+          {%- set has_y = 'gestern' in s or 'yesterday' in s -%}
+          {%- if has_t and has_y -%}{%- set p = 'today_yesterday' -%}
+          {%- elif has_y -%}{%- set p = 'yesterday' -%}
+          {%- elif has_t -%}{%- set p = 'today' -%}
+          {%- elif 'alle' in s or 'all' in s -%}{%- set p = 'all' -%}
+          {%- endif -%}
+        {%- elif trigger_id == 'read' -%}
+          {%- set p = trigger.event.data.period | default('') -%}
+        {%- endif -%}
+        {{ p if p in ['today', 'yesterday', 'today_yesterday', 'all'] else default_period }}
+      satellite: >
+        {{ trigger.event.data.satellite | default('') if trigger_id == 'read' else '' }}
+
+  # ---------- Nightly cleanup ----------
+  - if:
+      - "{{ trigger_id == 'cleanup' }}"
+    then:
+      - if:
+          - "{{ delete_completed }}"
+        then:
+          - action: todo.remove_completed_items
+            target:
+              entity_id: !input todo_list
+      - action: todo.get_items
+        target:
+          entity_id: !input todo_list
+        data:
+          status: "{{ ['needs_action'] if delete_completed else ['needs_action', 'completed'] }}"
+        response_variable: old
+      - variables:
+          old_uids: >
+            {% set limit = (now() - timedelta(days=keep_days | int)).date() %}
+            {% set ns = namespace(uids=[]) %}
+            {% for i in old[todo_list]['items'] %}
+              {% set d = i.description if i.description is defined and i.description else '' %}
+              {% if d | regex_match('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') %}
+                {% set dt = strptime(d, '%Y-%m-%d', none) %}
+              {% else %}
+                {% set f = i.summary | regex_findall('[0-9]{2}[.][0-9]{2}[.][0-9]{4}') %}
+                {% set dt = strptime(f[0], '%d.%m.%Y', none) if f else none %}
+              {% endif %}
+              {% if dt is not none and dt.date() < limit %}
+                {% set ns.uids = ns.uids + [i.uid] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.uids }}
+      - if:
+          - "{{ old_uids | count > 0 }}"
+        then:
+          - action: todo.remove_item
+            target:
+              entity_id: !input todo_list
+            data:
+              item: "{{ old_uids }}"
+      - stop: Cleanup done
+
+  # ---------- Reset switch ----------
+  - if:
+      - "{{ trigger_id == 'switch' }}"
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: !input trigger_switch
+
+  # ---------- Voice command without period -> prepare follow-up question ----------
+  - if:
+      - "{{ trigger_id == 'voice' }}"
+    then:
+      - variables:
+          sat: >
+            {{ (device_entities(trigger.device_id) if trigger.device_id else [])
+               | select('match', 'assist_satellite\.') | first | default('') }}
+      - if:
+          - "{{ sat != '' }}"
+        then:
+          # answer briefly first, the question runs in the next run
+          - event: fritzbox_missed_calls_question
+            event_data:
+              satellite: "{{ sat }}"
+          - set_conversation_response: "{{ t.wait }}"
+          - stop: Follow-up question pending
+      # no satellite (e.g. typed in the app): default period
+
+  # ---------- Ask follow-up question ----------
+  - if:
+      - "{{ trigger_id == 'question' }}"
+    then:
+      - delay:
+          seconds: 2
+      - action: assist_satellite.ask_question
+        data:
+          entity_id: "{{ trigger.event.data.satellite }}"
+          question: "{{ question_input if question_input else t.question }}"
+          preannounce: false
+          answers:
+            - id: today_yesterday
+              sentences:
+                - "heute und gestern"
+                - "beide"
+                - "beides"
+                - "today and yesterday"
+                - "both"
+            - id: today
+              sentences:
+                - "heute"
+                - "today"
+            - id: yesterday
+              sentences:
+                - "gestern"
+                - "yesterday"
+            - id: all
+              sentences:
+                - "alle"
+                - "alles"
+                - "all"
+                - "everything"
+        response_variable: answer
+      - event: fritzbox_missed_calls_read
+        event_data:
+          satellite: "{{ trigger.event.data.satellite }}"
+          period: "{{ answer.id if answer is defined and answer.id else default_period }}"
+      - stop: Answer received
+
+  # ---------- Get and filter entries ----------
+  - action: todo.get_items
+    target:
+      entity_id: !input todo_list
+    data:
+      status: needs_action
+    response_variable: result
+  - variables:
+      selection: >
+        {% set today = now().date() %}
+        {% set yesterday = today - timedelta(days=1) %}
+        {% set ns = namespace(sel=[], rest=0) %}
+        {% for i in result[todo_list]['items'] %}
+          {% set d = i.description if i.description is defined and i.description else '' %}
+          {% if d | regex_match('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') %}
+            {% set dt = strptime(d, '%Y-%m-%d', none) %}
+          {% else %}
+            {% set f = i.summary | regex_findall('[0-9]{2}[.][0-9]{2}[.][0-9]{4}') %}
+            {% set dt = strptime(f[0], '%d.%m.%Y', none) if f else none %}
+          {% endif %}
+          {% set day = dt.date() if dt is not none else none %}
+          {% set ok = period == 'all'
+             or (day is not none and (
+               (period in ['today', 'today_yesterday'] and day == today)
+               or (period in ['yesterday', 'today_yesterday'] and day == yesterday))) %}
+          {% if ok %}
+            {% set ns.sel = ns.sel + [{'uid': i.uid, 'summary': i.summary}] %}
+          {% else %}
+            {% set ns.rest = ns.rest + 1 %}
+          {% endif %}
+        {% endfor %}
+        {{ {'sel': ns.sel, 'rest': ns.rest} }}
+      count: "{{ selection.sel | count }}"
+      text: >
+        {% set label = t.labels[period] %}
+        {% set lst = selection.sel | map(attribute='summary') | join('. ') %}
+        {% if count == 0 %}
+          {% set out = t.none_for if label else t.none %}
+        {% elif count == 1 %}
+          {% set out = t.one %}
+        {% else %}
+          {% set out = t.many %}
+        {% endif %}
+        {% set out = out | replace('{label}', label) | replace('{n}', count | string)
+                         | replace('{list}', lst) %}
+        {% if period != 'all' and selection.rest > 0 %}
+          {% set more = t.more_one if selection.rest == 1
+                        else t.more | replace('{n}', selection.rest | string) %}
+          {% set out = out ~ ' ' ~ more %}
+        {% endif %}
+        {{ out | regex_replace(' +', ' ') | replace(' :', ':') }}
+
+  # ---------- Output ----------
+  - choose:
+      - conditions: "{{ trigger_id in ['voice', 'voice_period'] }}"
+        sequence:
+          - set_conversation_response: "{{ text }}"
+      - conditions: "{{ trigger_id == 'read' and satellite != '' }}"
+        sequence:
+          - action: assist_satellite.announce
+            data:
+              entity_id: "{{ satellite }}"
+              message: "{{ text }}"
+              preannounce: false
+    default:
+      - if:
+          - "{{ volume > 0 }}"
+        then:
+          - action: media_player.volume_set
+            target:
+              entity_id: !input media_players
+            data:
+              volume_level: "{{ volume / 100 }}"
+      - action: tts.speak
+        target:
+          entity_id: !input tts_engine
+        data:
+          media_player_entity_id: !input media_players
+          message: "{{ text }}"
+
+  # ---------- Delete entries that were read out ----------
+  - if:
+      - "{{ delete_after_reading and count > 0 }}"
+    then:
+      - action: todo.remove_item
+        target:
+          entity_id: !input todo_list
+        data:
+          item: "{{ selection.sel | map(attribute='uid') | list }}"

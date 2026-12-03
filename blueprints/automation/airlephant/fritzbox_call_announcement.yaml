@@ -1,0 +1,277 @@
+blueprint:
+  name: FRITZ!Box call announcement
+  description: >
+    Incoming calls from the FRITZ!Box call monitor:
+    instant notification to Companion apps; TTS announcement on media
+    players only if nobody has answered after X seconds (optionally limited
+    by house mode and time window). Missed calls (not answered, or answered
+    by the answering machine) are stored in a to-do list and the
+    notification is replaced by a "missed call" notification with
+    "Call back" and "Show list" buttons.
+  domain: automation
+  author: airlephant
+  source_url: https://github.com/airlephant/ha-fritzbox-call-announcement/blob/main/blueprints/automation/airlephant/fritzbox_call_announcement.yaml
+  input:
+    language:
+      name: Language
+      description: Language of built-in texts (list entries, buttons, missed call title).
+      default: en
+      selector:
+        select:
+          options:
+            - label: English
+              value: en
+            - label: Deutsch
+              value: de
+    call_monitor:
+      name: Call monitor sensor
+      selector:
+        entity:
+          integration: fritzbox_callmonitor
+          domain: sensor
+    tts_engine:
+      name: TTS engine
+      selector:
+        entity:
+          domain: tts
+    media_players:
+      name: Media players for the announcement
+      selector:
+        entity:
+          domain: media_player
+          multiple: true
+    volume:
+      name: Announcement volume (%)
+      description: 0 = do not change volume
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 5
+          unit_of_measurement: "%"
+    delay:
+      name: Announce after (seconds)
+      description: Announce only if nobody has answered after this time.
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 60
+          step: 1
+          unit_of_measurement: s
+    house_mode_entity:
+      name: House mode entity (optional)
+      description: Leave empty to announce regardless of house mode.
+      default: ""
+      selector:
+        entity:
+          domain:
+            - input_select
+            - select
+    house_mode_states:
+      name: House modes that allow announcements
+      description: Exact option names of the house mode entity, e.g. "Home".
+      default: []
+      selector:
+        text:
+          multiple: true
+    time_from:
+      name: Announce from
+      default: "06:30:00"
+      selector:
+        time:
+    time_to:
+      name: Announce until
+      default: "21:30:00"
+      selector:
+        time:
+    announcement_text:
+      name: Announcement text (TTS)
+      description: "Placeholders: {caller}, {date}, {time}"
+      default: "Incoming call from {caller}"
+      selector:
+        text:
+          multiline: true
+    push_title:
+      name: Notification title
+      default: "Incoming call"
+      selector:
+        text:
+    push_text:
+      name: Notification text
+      description: "Placeholders: {caller}, {date}, {time}"
+      default: "Call from {caller} on {date} at {time}"
+      selector:
+        text:
+          multiline: true
+    notify_devices:
+      name: Companion app devices
+      description: Devices that always get a notification.
+      default: []
+      selector:
+        device:
+          integration: mobile_app
+          multiple: true
+    todo_list:
+      name: To-do list for missed calls
+      description: Leave empty to not store missed calls.
+      default: ""
+      selector:
+        entity:
+          domain: todo
+    answering_machine_ids:
+      name: Answering machine device IDs
+      description: >
+        Comma separated. Calls answered by these devices count as missed.
+        FRITZ!Box answering machines: 40-44.
+      default: "40,41,42,43,44"
+      selector:
+        text:
+
+mode: parallel
+max: 5
+
+triggers:
+  - trigger: state
+    entity_id: !input call_monitor
+    to: ringing
+
+actions:
+  - variables:
+      lang: !input language
+      sensor: !input call_monitor
+      notify_devices: !input notify_devices
+      announcement_template: !input announcement_text
+      push_title: !input push_title
+      push_template: !input push_text
+      todo_list: !input todo_list
+      volume: !input volume
+      delay: !input delay
+      mode_entity: !input house_mode_entity
+      mode_states: !input house_mode_states
+      am_ids_raw: !input answering_machine_ids
+      am_ids: "{{ (am_ids_raw | string).split(',') | map('trim') | list }}"
+      t: >
+        {{ {
+          'de': {'unknown': 'unbekannter Nummer', 'missed': 'Verpasster Anruf',
+                 'call_back': 'Zurückrufen', 'show_list': 'Liste anzeigen',
+                 'am': ' (Anrufbeantworter)', 'date_fmt': '%d.%m.%Y',
+                 'item': '{caller} am {date} um {time} Uhr'},
+          'en': {'unknown': 'unknown number', 'missed': 'Missed call',
+                 'call_back': 'Call back', 'show_list': 'Show list',
+                 'am': ' (answering machine)', 'date_fmt': '%Y-%m-%d',
+                 'item': '{caller} on {date} at {time}'}
+        }[lang] }}
+      date: "{{ now().strftime(t.date_fmt) }}"
+      time: "{{ now().strftime('%H:%M') }}"
+      date_iso: "{{ now().strftime('%Y-%m-%d') }}"
+      tag: "call_{{ now().timestamp() | int }}"
+      number: "{{ state_attr(sensor, 'from') or '' }}"
+      caller: >
+        {% set n = state_attr(sensor, 'from_name') %}
+        {{ n if n and n != 'unknown' else (number if number else t.unknown) }}
+
+  # 1. Notification to Companion apps (immediately, always)
+  - repeat:
+      for_each: "{{ notify_devices }}"
+      sequence:
+        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          continue_on_error: true
+          data:
+            title: "{{ push_title }}"
+            message: >
+              {{ push_template
+                 | replace('{caller}', caller) | replace('{anrufer}', caller)
+                 | replace('{date}', date) | replace('{datum}', date)
+                 | replace('{time}', time) | replace('{uhrzeit}', time) }}
+            data:
+              tag: "{{ tag }}"
+
+  # 2. Wait X seconds for answer / hang-up
+  - wait_template: "{{ not is_state(sensor, 'ringing') }}"
+    timeout:
+      seconds: "{{ delay }}"
+    continue_on_timeout: true
+
+  # 3. Still ringing -> TTS announcement (house mode + time window)
+  - if:
+      - "{{ is_state(sensor, 'ringing') }}"
+      - "{{ mode_entity in ['', none] or states(mode_entity) in mode_states }}"
+      - condition: time
+        after: !input time_from
+        before: !input time_to
+    then:
+      - if:
+          - "{{ volume > 0 }}"
+        then:
+          - action: media_player.volume_set
+            target:
+              entity_id: !input media_players
+            data:
+              volume_level: "{{ volume / 100 }}"
+      - action: tts.speak
+        target:
+          entity_id: !input tts_engine
+        data:
+          media_player_entity_id: !input media_players
+          message: >
+            {{ announcement_template
+               | replace('{caller}', caller) | replace('{anrufer}', caller)
+               | replace('{date}', date) | replace('{datum}', date)
+               | replace('{time}', time) | replace('{uhrzeit}', time) }}
+
+  # 4. Wait until it stops ringing (max. 5 min)
+  - wait_template: "{{ not is_state(sensor, 'ringing') }}"
+    timeout: "00:05:00"
+    continue_on_timeout: true
+
+  # 5. Evaluate: missed = idle, or answered by answering machine
+  - variables:
+      call_state: "{{ states(sensor) }}"
+      call_device: "{{ state_attr(sensor, 'device') | string }}"
+      by_am: "{{ call_state == 'talking' and call_device in am_ids }}"
+      missed: "{{ call_state in ['idle', 'ringing'] or by_am }}"
+      item_text: >
+        {{ t.item | replace('{caller}', caller) | replace('{date}', date)
+           | replace('{time}', time) }}{{ t.am if by_am else '' }}
+
+  # 6. Missed -> replace notification, with buttons
+  - if:
+      - "{{ missed }}"
+    then:
+      - repeat:
+          for_each: "{{ notify_devices }}"
+          sequence:
+            - variables:
+                slug: "{{ device_attr(repeat.item, 'name') | slugify }}"
+                is_apple: "{{ device_attr(repeat.item, 'manufacturer') == 'Apple' }}"
+                buttons: >
+                  {% set b = [] %}
+                  {% if number %}
+                    {% set tel = ('tel:' if is_apple else 'deep-link://tel:') ~ number %}
+                    {% set b = b + [{'action': 'URI', 'title': t.call_back, 'uri': tel}] %}
+                  {% endif %}
+                  {% if todo_list not in ['', none] %}
+                    {% set b = b + [{'action': 'URI', 'title': t.show_list, 'uri': '/todo?entity_id=' ~ todo_list}] %}
+                  {% endif %}
+                  {{ b }}
+            - action: "notify.mobile_app_{{ slug }}"
+              continue_on_error: true
+              data:
+                title: "{{ t.missed }}"
+                message: "{{ item_text }}"
+                data:
+                  tag: "{{ tag }}"
+                  actions: "{{ buttons }}"
+
+  # 7. Missed -> store in to-do list
+  - if:
+      - "{{ missed and todo_list not in ['', none] }}"
+    then:
+      - action: todo.add_item
+        target:
+          entity_id: "{{ todo_list }}"
+        data:
+          item: "{{ item_text }}"
+          description: "{{ date_iso }}"
