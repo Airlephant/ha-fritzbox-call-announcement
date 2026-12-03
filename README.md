@@ -1,6 +1,7 @@
-# ha-fritzbox-call-announcement
+# Home Assistant Call Announcement
 
-FRITZ!Box call announcement for Home Assistant
+Announce incoming AVM FRITZ!Box calls in Home Assistant (TTS, Companion app notifications, missed calls list).
+Eingehende AVM FRITZ!Box-Anrufe in Home Assistant ansagen (TTS, Benachrichtigungen, Liste verpasster Anrufe).
 
 [English](#english) · [Deutsch](#deutsch)
 
