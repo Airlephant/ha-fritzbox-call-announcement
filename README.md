@@ -48,9 +48,14 @@ Eingehende AVM FRITZ!Box-Anrufe in Home Assistant ansagen (TTS, Benachrichtigung
 ### Requirements
 
 - Home Assistant 2025.7 or newer
-- Integration **AVM FRITZ!Box Call Monitor**
+- [AVM FRITZ!Box Call Monitor](https://www.home-assistant.io/integrations/fritzbox_callmonitor/) (built in)
 - A TTS engine and media players
-- Optional: Local To-do, Companion app, Assist satellite, Google Assistant, browser_mod
+- Optional:
+  - [Local To-do](https://www.home-assistant.io/integrations/local_todo/) (built in) – missed calls and spam list
+  - [Home Assistant Companion app](https://companion.home-assistant.io/) – phone notifications
+  - [browser_mod](https://github.com/thomasloven/hass-browser_mod) (HACS) – wall tablet popup
+  - [Assist](https://www.home-assistant.io/voice_control/) satellite – voice commands with follow-up question
+  - [Google Assistant via Home Assistant Cloud](https://www.nabucasa.com/config/google_assistant/) – Google Home
 
 ### Quick start
 
@@ -84,9 +89,14 @@ Eingehende AVM FRITZ!Box-Anrufe in Home Assistant ansagen (TTS, Benachrichtigung
 ### Voraussetzungen
 
 - Home Assistant 2025.7 oder neuer
-- Integration **AVM FRITZ!Box Call Monitor**
+- [AVM FRITZ!Box Call Monitor](https://www.home-assistant.io/integrations/fritzbox_callmonitor/) (eingebaut)
 - Eine TTS-Engine und Media Player
-- Optional: Lokale To-do-Liste, Companion App, Assist-Sprachgerät, Google Assistant, browser_mod
+- Optional:
+  - [Lokale To-do-Liste](https://www.home-assistant.io/integrations/local_todo/) (eingebaut) – verpasste Anrufe und Spam-Liste
+  - [Home Assistant Companion App](https://companion.home-assistant.io/) – Handy-Benachrichtigungen
+  - [browser_mod](https://github.com/thomasloven/hass-browser_mod) (HACS) – Popup auf dem Wandtablet
+  - [Assist](https://www.home-assistant.io/voice_control/)-Sprachgerät – Sprachbefehle mit Rückfrage
+  - [Google Assistant über Home Assistant Cloud](https://www.nabucasa.com/config/google_assistant/) – Google Home
 
 ### Schnellstart
 
