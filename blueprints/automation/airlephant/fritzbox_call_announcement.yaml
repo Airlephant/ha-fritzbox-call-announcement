@@ -335,14 +335,14 @@ actions:
                  'item': '{caller} am {date} um {time} Uhr',
                  'announce': 'Achtung, Anruf von {caller}', 'push_title': 'Anruf',
                  'push_text': 'Anruf von {caller} am {date} um {time} Uhr',
-                 'popup_missed': 'Verpasste Anrufe', 'hidden': 'Unterdrückte Nummer'},
+                 'popup_missed': 'Verpasste Anrufe', 'popup_ringing': 'Eingehender Anruf', 'hidden': 'Unterdrückte Nummer'},
           'en': {'unknown': 'unknown number', 'missed': 'Missed call',
                  'call_back': 'Call back', 'show_list': 'Show list',
                  'am': ' (answering machine)', 'spam': 'Spam', 'date_fmt': '%Y-%m-%d',
                  'item': '{caller} on {date} at {time}',
                  'announce': 'Incoming call from {caller}', 'push_title': 'Incoming call',
                  'push_text': 'Call from {caller} on {date} at {time}',
-                 'popup_missed': 'Missed calls', 'hidden': 'Hidden number'}
+                 'popup_missed': 'Missed calls', 'popup_ringing': 'Incoming call', 'hidden': 'Hidden number'}
         }[lang] }}
       announcement_template: "{{ announcement_input if announcement_input else t.announce }}"
       push_title: "{{ push_title_input if push_title_input else t.push_title }}"
@@ -402,11 +402,16 @@ actions:
   - if:
       - "{{ browser_ids | count > 0 }}"
     then:
+      # close an open "missed calls" popup first, then show the incoming call
+      - action: browser_mod.close_popup
+        continue_on_error: true
+        data:
+          browser_id: "{{ browser_ids }}"
       - action: browser_mod.popup
         continue_on_error: true
         data:
           browser_id: "{{ browser_ids }}"
-          title: "{{ push_title }}"
+          title: "{{ t.popup_ringing }}"
           dismissable: true
           content:
             type: markdown
