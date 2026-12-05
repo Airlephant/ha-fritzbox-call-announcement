@@ -1,6 +1,6 @@
 # Home Assistant Call Announcement
 
-[![Release](https://img.shields.io/github/v/release/airlephant/ha-fritzbox-call-announcement)](https://github.com/airlephant/ha-fritzbox-call-announcement/releases)
+[![Release](https://img.shields.io/github/v/release/airlephant/ha-fritzbox-call-announcement?include_prereleases)](https://github.com/airlephant/ha-fritzbox-call-announcement/releases)
 [![License](https://img.shields.io/github/license/airlephant/ha-fritzbox-call-announcement)](LICENSE)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.7%2B-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Blueprint](https://img.shields.io/badge/type-blueprint-blue)](blueprints/automation/airlephant)
