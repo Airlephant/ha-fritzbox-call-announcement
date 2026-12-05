@@ -12,117 +12,143 @@ blueprint:
   author: airlephant
   source_url: https://github.com/airlephant/ha-fritzbox-call-announcement/blob/main/blueprints/automation/airlephant/fritzbox_missed_calls.yaml
   input:
-    language:
-      name: Language
-      description: Language of the spoken texts and the follow-up question.
-      default: en
-      selector:
-        select:
-          options:
-            - label: English
-              value: en
-            - label: Deutsch
-              value: de
-    todo_list:
-      name: To-do list with missed calls
-      selector:
-        entity:
-          domain: todo
-    default_period:
-      name: Default period
-      description: Used for switch/Google, manual run and unclear answers.
-      default: today_yesterday
-      selector:
-        select:
-          options:
-            - label: Today
-              value: today
-            - label: Yesterday
-              value: yesterday
-            - label: Today + yesterday
-              value: today_yesterday
-            - label: All
-              value: all
-    sentences:
-      name: Voice commands without period (with follow-up question)
-      default:
-        - "Do I have missed calls"
-        - "Missed calls"
-        - "Who called"
-      selector:
-        text:
-          multiple: true
-    sentences_period:
-      name: Voice commands with period
-      description: "{period} = today, yesterday, today and yesterday, all (also German words)"
-      default:
-        - "Missed calls {period}"
-        - "Who called {period}"
-        - "{period} missed calls"
-      selector:
-        text:
-          multiple: true
-    question:
-      name: Follow-up question text
-      description: Leave empty for the built-in text of the selected language.
-      default: ""
-      selector:
-        text:
-    trigger_switch:
-      name: Trigger switch (e.g. for Google Home)
-      description: >
-        input_boolean exposed to Google. Turning it on starts the
-        announcement (default period); it is turned off again automatically.
-      selector:
-        entity:
-          domain: input_boolean
-    tts_engine:
-      name: TTS engine (for switch / manual run)
-      selector:
-        entity:
-          domain: tts
-    media_players:
-      name: Media players (for switch / manual run)
-      selector:
-        entity:
-          domain: media_player
-          multiple: true
-    volume:
-      name: Announcement volume (%)
-      description: 0 = do not change volume
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 100
-          step: 5
-          unit_of_measurement: "%"
-    delete_after_reading:
-      name: Delete entries after reading them out
-      default: true
-      selector:
-        boolean:
-    keep_days:
-      name: Keep entries (days)
-      description: Older entries are deleted by the nightly cleanup.
-      default: 30
-      selector:
-        number:
-          min: 1
-          max: 365
-          step: 1
-          unit_of_measurement: days
-    delete_completed:
-      name: Delete completed entries at next cleanup
-      description: Off = delete completed entries only after the days above.
-      default: true
-      selector:
-        boolean:
-    cleanup_time:
-      name: Cleanup time
-      default: "03:00:00"
-      selector:
-        time:
+    basics_section:
+      name: Basics
+      icon: mdi:phone-missed
+      input:
+        language:
+          name: Language
+          description: Language of the spoken texts and the follow-up question.
+          default: en
+          selector:
+            select:
+              options:
+                - label: English
+                  value: en
+                - label: Deutsch
+                  value: de
+        todo_list:
+          name: To-do list with missed calls
+          selector:
+            entity:
+              domain: todo
+        default_period:
+          name: Default period
+          description: Used for switch/Google, manual run and unclear answers.
+          default: today_yesterday
+          selector:
+            select:
+              options:
+                - label: Today
+                  value: today
+                - label: Yesterday
+                  value: yesterday
+                - label: Today + yesterday
+                  value: today_yesterday
+                - label: All
+                  value: all
+    voice_section:
+      name: Voice commands (Assist)
+      icon: mdi:microphone
+      collapsed: true
+      input:
+        sentences:
+          name: Voice commands without period (with follow-up question)
+          description: English and German by default; remove the ones you do not need.
+          default:
+            - "Do I have missed calls"
+            - "Missed calls"
+            - "Who called"
+            - "Habe ich verpasste Anrufe"
+            - "Verpasste Anrufe"
+            - "Wer hat angerufen"
+          selector:
+            text:
+              multiple: true
+        sentences_period:
+          name: Voice commands with period
+          description: "{period} = today, yesterday, today and yesterday, all (also German words)"
+          default:
+            - "Missed calls {period}"
+            - "Who called {period}"
+            - "{period} missed calls"
+            - "Verpasste Anrufe {period}"
+            - "Habe ich {period} verpasste Anrufe"
+            - "Wer hat {period} angerufen"
+          selector:
+            text:
+              multiple: true
+        question:
+          name: Follow-up question text
+          description: Leave empty for the built-in text of the selected language.
+          default: ""
+          selector:
+            text:
+    speaker_section:
+      name: Switch and speakers (Google Home, manual)
+      icon: mdi:speaker
+      collapsed: true
+      input:
+        trigger_switch:
+          name: Trigger switch (e.g. for Google Home)
+          description: >
+            input_boolean exposed to Google. Turning it on starts the
+            announcement (default period); it is turned off again automatically.
+          selector:
+            entity:
+              domain: input_boolean
+        tts_engine:
+          name: TTS engine (for switch / manual run)
+          selector:
+            entity:
+              domain: tts
+        media_players:
+          name: Media players (for switch / manual run)
+          selector:
+            entity:
+              domain: media_player
+              multiple: true
+        volume:
+          name: Announcement volume (%)
+          description: 0 = do not change volume
+          default: 0
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 5
+              unit_of_measurement: "%"
+    cleanup_section:
+      name: Deleting and cleanup
+      icon: mdi:broom
+      collapsed: true
+      input:
+        delete_after_reading:
+          name: Delete entries after reading them out
+          default: true
+          selector:
+            boolean:
+        keep_days:
+          name: Keep entries (days)
+          description: Older entries are deleted by the nightly cleanup.
+          default: 30
+          selector:
+            number:
+              min: 1
+              max: 365
+              step: 1
+              unit_of_measurement: days
+        delete_completed:
+          name: Delete completed entries at next cleanup
+          description: Off = delete completed entries only after the days above.
+          default: true
+          selector:
+            boolean:
+        cleanup_time:
+          name: Cleanup time
+          default: "03:00:00"
+          selector:
+            time:
 
 mode: queued
 max: 10
@@ -223,8 +249,8 @@ actions:
             {% set ns = namespace(uids=[]) %}
             {% for i in old[todo_list]['items'] %}
               {% set d = i.description if i.description is defined and i.description else '' %}
-              {% if d | regex_match('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') %}
-                {% set dt = strptime(d, '%Y-%m-%d', none) %}
+              {% if d | regex_match('[0-9]{4}-[0-9]{2}-[0-9]{2}') %}
+                {% set dt = strptime(d[:10], '%Y-%m-%d', none) %}
               {% else %}
                 {% set f = i.summary | regex_findall('[0-9]{2}[.][0-9]{2}[.][0-9]{4}') %}
                 {% set dt = strptime(f[0], '%d.%m.%Y', none) if f else none %}
@@ -325,8 +351,8 @@ actions:
         {% set ns = namespace(sel=[], rest=0) %}
         {% for i in result[todo_list]['items'] %}
           {% set d = i.description if i.description is defined and i.description else '' %}
-          {% if d | regex_match('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') %}
-            {% set dt = strptime(d, '%Y-%m-%d', none) %}
+          {% if d | regex_match('[0-9]{4}-[0-9]{2}-[0-9]{2}') %}
+            {% set dt = strptime(d[:10], '%Y-%m-%d', none) %}
           {% else %}
             {% set f = i.summary | regex_findall('[0-9]{2}[.][0-9]{2}[.][0-9]{4}') %}
             {% set dt = strptime(f[0], '%d.%m.%Y', none) if f else none %}

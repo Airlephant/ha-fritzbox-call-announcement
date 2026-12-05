@@ -1,0 +1,78 @@
+# Button that opens the missed calls list as a browser_mod popup (no extra dashboard needed)
+# Button, der die verpassten Anrufe als browser_mod-Popup öffnet (kein eigenes Dashboard nötig)
+#
+# Needs / Benötigt: browser_mod, examples/missed_calls_package.yaml
+# Add as manual card, e.g. on the wall tablet / Als manuelle Karte einfügen, z. B. auf dem Wandtablet.
+# browser_id THIS = the popup opens on the device where the button was pressed
+#                   das Popup öffnet sich auf dem Gerät, auf dem gedrückt wurde
+# Set lang and the automation entity like in missed_calls_card.yaml
+# lang und die Automation wie in missed_calls_card.yaml anpassen
+
+type: button
+entity: sensor.missed_calls
+name: Missed calls   # DE: Verpasste Anrufe
+icon: mdi:phone-missed
+show_state: true
+tap_action:
+  action: perform-action
+  perform_action: browser_mod.popup
+  data:
+    browser_id: THIS
+    title: Missed calls   # DE: Verpasste Anrufe
+    dismissable: true
+    content:
+          type: vertical-stack
+          cards:
+            - type: markdown
+              content: >-
+                {%- set lang = 'en' -%}
+                {%- set L = {
+                  'en': {'title': 'Missed calls', 'none': 'No missed calls.',
+                         'today': 'Today', 'yesterday': 'Yesterday',
+                         'hidden': 'Hidden number', 'am': 'answering machine'},
+                  'de': {'title': 'Verpasste Anrufe', 'none': 'Keine verpassten Anrufe.',
+                         'today': 'Heute', 'yesterday': 'Gestern',
+                         'hidden': 'Unterdrückte Nummer', 'am': 'Anrufbeantworter'}
+                }[lang] -%}
+                {%- set calls = state_attr('sensor.missed_calls', 'calls') or [] -%}
+                {%- set today = now().strftime('%Y-%m-%d') -%}
+                {%- set yesterday = (now() - timedelta(days=1)).strftime('%Y-%m-%d') -%}
+                ## {{ L.title }}{{ ' (' ~ calls | count ~ ')' if calls | count else '' }}
+
+                {% if calls | count == 0 -%}
+                {{ L.none }}
+                {%- else -%}
+                {%- set ns = namespace(group='', out=[]) -%}
+                {%- for c in calls -%}
+                {%- set g = L.today if c.date == today else (L.yesterday if c.date == yesterday else (strptime(c.date, '%Y-%m-%d', none).strftime('%d.%m.%Y') if c.date else '')) -%}
+                {%- if g != ns.group -%}
+                {%- set ns.out = ns.out + ['**' ~ g ~ '**'] -%}
+                {%- set ns.group = g -%}
+                {%- endif -%}
+                {%- set line = '<ha-icon icon="' ~ ('mdi:voicemail' if c.am else 'mdi:phone-missed') ~ '"></ha-icon> **'
+                    ~ (c.name or c.number or L.hidden) ~ '**'
+                    ~ (' · ' ~ c.time if c.time else '') ~ (' · ' ~ L.am if c.am else '')
+                    ~ ('<br><small>' ~ c.number ~ '</small>' if c.name and c.number else '') -%}
+                {%- set ns.out = ns.out + [line] -%}
+                {%- endfor -%}
+                {{ ns.out | join('\n\n') }}
+                {%- endif %}
+            - type: horizontal-stack
+              cards:
+                - type: button
+                  name: Mark all as done   # DE: Alle erledigt
+                  icon: mdi:check-all
+                  show_state: false
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.missed_calls_mark_all_done
+                    confirmation: true
+                - type: button
+                  name: Read out   # DE: Vorlesen
+                  icon: mdi:account-voice
+                  show_state: false
+                  tap_action:
+                    action: perform-action
+                    perform_action: automation.trigger
+                    target:
+                      entity_id: automation.fritzbox_missed_calls

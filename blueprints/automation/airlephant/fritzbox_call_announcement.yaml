@@ -1,133 +1,271 @@
 blueprint:
   name: FRITZ!Box call announcement
   description: >
-    Incoming calls from the FRITZ!Box call monitor:
-    instant notification to Companion apps; TTS announcement on media
-    players only if nobody has answered after X seconds (optionally limited
-    by house mode and time window). Missed calls (not answered, or answered
-    by the answering machine) are stored in a to-do list and the
-    notification is replaced by a "missed call" notification with
-    "Call back" and "Show list" buttons.
+    Incoming calls from the FRITZ!Box call monitor: TTS announcement while
+    ringing (optionally limited by house mode and time window), Companion
+    app notification, wall tablet popup (browser_mod), music ducking and
+    light flashing. Missed calls (not answered, or answered by the answering
+    machine) are stored in a to-do list and shown as a "missed call"
+    notification with "Call back", "Spam" and "Show list" buttons.
   domain: automation
   author: airlephant
   source_url: https://github.com/airlephant/ha-fritzbox-call-announcement/blob/main/blueprints/automation/airlephant/fritzbox_call_announcement.yaml
   input:
-    language:
-      name: Language
-      description: Language of built-in texts (list entries, buttons, missed call title).
-      default: en
-      selector:
-        select:
-          options:
-            - label: English
-              value: en
-            - label: Deutsch
-              value: de
-    call_monitor:
-      name: Call monitor sensor
-      selector:
-        entity:
-          integration: fritzbox_callmonitor
-          domain: sensor
-    tts_engine:
-      name: TTS engine
-      selector:
-        entity:
-          domain: tts
-    media_players:
-      name: Media players for the announcement
-      selector:
-        entity:
-          domain: media_player
-          multiple: true
-    volume:
-      name: Announcement volume (%)
-      description: 0 = do not change volume
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 100
-          step: 5
-          unit_of_measurement: "%"
-    delay:
-      name: Announce after (seconds)
-      description: Announce only if nobody has answered after this time.
-      default: 10
-      selector:
-        number:
-          min: 0
-          max: 60
-          step: 1
-          unit_of_measurement: s
-    house_mode_entity:
-      name: House mode entity (optional)
-      description: Leave empty to announce regardless of house mode.
-      default: ""
-      selector:
-        entity:
-          domain:
-            - input_select
-            - select
-    house_mode_states:
-      name: House modes that allow announcements
-      description: Exact option names of the house mode entity, e.g. "Home".
-      default: []
-      selector:
-        text:
-          multiple: true
-    time_from:
-      name: Announce from
-      default: "06:30:00"
-      selector:
-        time:
-    time_to:
-      name: Announce until
-      default: "21:30:00"
-      selector:
-        time:
-    announcement_text:
-      name: Announcement text (TTS)
-      description: "Placeholders: {caller}, {date}, {time}"
-      default: "Incoming call from {caller}"
-      selector:
-        text:
-          multiline: true
-    push_title:
-      name: Notification title
-      default: "Incoming call"
-      selector:
-        text:
-    push_text:
-      name: Notification text
-      description: "Placeholders: {caller}, {date}, {time}"
-      default: "Call from {caller} on {date} at {time}"
-      selector:
-        text:
-          multiline: true
-    notify_devices:
-      name: Companion app devices
-      description: Devices that always get a notification.
-      default: []
-      selector:
-        device:
-          integration: mobile_app
-          multiple: true
-    todo_list:
-      name: To-do list for missed calls
-      description: Leave empty to not store missed calls.
-      default: ""
-      selector:
-        entity:
-          domain: todo
-    answering_machine_ids:
-      name: Answering machine device IDs
-      description: >
-        Comma separated. Calls answered by these devices count as missed.
-        FRITZ!Box answering machines: 40-44.
-      default: "40,41,42,43,44"
-      selector:
-        text:
+    basics_section:
+      name: Basics
+      icon: mdi:phone
+      input:
+        language:
+          name: Language
+          description: >
+            Language of all built-in texts (announcement, notifications, buttons,
+            list entries, popup). Used whenever a text field below is left empty.
+          default: en
+          selector:
+            select:
+              options:
+                - label: English
+                  value: en
+                - label: Deutsch
+                  value: de
+        call_monitor:
+          name: Call monitor sensor
+          selector:
+            entity:
+              integration: fritzbox_callmonitor
+              domain: sensor
+    conditions_section:
+      name: Conditions (announcement and lights)
+      icon: mdi:home-clock
+      input:
+        house_mode_entity:
+          name: House mode entity (optional)
+          description: Leave empty to announce regardless of house mode.
+          default: ""
+          selector:
+            entity:
+              domain:
+                - input_select
+                - select
+        house_mode_states:
+          name: House modes that allow announcements
+          description: Exact option names of the house mode entity, e.g. "Home".
+          default: []
+          selector:
+            text:
+              multiple: true
+        time_from:
+          name: Announce from
+          default: "06:30:00"
+          selector:
+            time:
+        time_to:
+          name: Announce until
+          default: "21:30:00"
+          selector:
+            time:
+    announcement_section:
+      name: Announcement (TTS)
+      icon: mdi:account-voice
+      input:
+        tts_engine:
+          name: TTS engine
+          selector:
+            entity:
+              domain: tts
+        media_players:
+          name: Media players for the announcement
+          selector:
+            entity:
+              domain: media_player
+              multiple: true
+        volume:
+          name: Announcement volume (%)
+          description: 0 = do not change volume
+          default: 0
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 5
+              unit_of_measurement: "%"
+        announcement_text:
+          name: Announcement text (TTS)
+          description: >
+            Leave empty to use the built-in text of the selected language:
+            EN "Incoming call from {caller}" / DE "Achtung, Anruf von {caller}".
+            Placeholders: {caller}, {date}, {time}
+          default: ""
+          selector:
+            text:
+              multiline: true
+    notification_section:
+      name: Phone notification
+      icon: mdi:cellphone-message
+      collapsed: true
+      input:
+        notify_devices:
+          name: Companion app devices
+          description: Devices that always get a notification.
+          default: []
+          selector:
+            device:
+              integration: mobile_app
+              multiple: true
+        notify_mode:
+          name: When to send the call notification
+          description: >
+            Immediately while ringing / only the "missed call" notification after
+            the call has ended.
+          default: instant
+          selector:
+            select:
+              options:
+                - label: Immediately
+                  value: instant
+                - label: Only when missed
+                  value: missed_only
+        push_title:
+          name: Notification title
+          description: >
+            Leave empty to use the built-in text of the selected language:
+            EN "Incoming call" / DE "Anruf".
+          default: ""
+          selector:
+            text:
+        push_text:
+          name: Notification text
+          description: >
+            Leave empty to use the built-in text of the selected language:
+            EN "Call from {caller} on {date} at {time}" /
+            DE "Anruf von {caller} am {date} um {time} Uhr".
+            Placeholders: {caller}, {date}, {time}
+          default: ""
+          selector:
+            text:
+              multiline: true
+        list_url:
+          name: '"Show list" button target (optional)'
+          description: >
+            Dashboard path opened by the "Show list" button, e.g.
+            /dashboard-calls/missed. Leave empty to open the to-do list.
+          default: ""
+          selector:
+            text:
+    missed_section:
+      name: Missed calls list
+      icon: mdi:phone-missed
+      collapsed: true
+      input:
+        todo_list:
+          name: To-do list for missed calls
+          description: Leave empty to not store missed calls.
+          default: ""
+          selector:
+            entity:
+              domain: todo
+        answering_machine_ids:
+          name: Answering machine device IDs
+          description: >
+            Comma separated. Calls answered by these devices count as missed.
+            FRITZ!Box answering machines: 40-44.
+          default: "40,41,42,43,44"
+          selector:
+            text:
+    tablet_section:
+      name: Wall tablet popup (browser_mod)
+      icon: mdi:tablet
+      collapsed: true
+      input:
+        browser_ids:
+          name: browser_mod popup on these browsers (optional)
+          description: >
+            browser_mod browser IDs (e.g. the wall tablet). Shows a popup with the
+            caller while it is ringing. Requires browser_mod. Leave empty to disable.
+          default: []
+          selector:
+            text:
+              multiple: true
+        popup_keep_missed:
+          name: Keep browser_mod popup open after a missed call
+          description: >
+            On = after a missed call the popup shows all open missed calls (from
+            the to-do list) and stays open until it is closed on the tablet.
+            Off = the popup closes when the ringing stops.
+          default: true
+          selector:
+            boolean:
+    music_lights_section:
+      name: Music and lights
+      icon: mdi:lightbulb-on
+      collapsed: true
+      input:
+        duck_players:
+          name: Lower music on these players while ringing
+          description: >
+            Only players that are playing get quieter; their previous volume is
+            restored after the call has ended. Players that also get the
+            announcement are not lowered while the announcement plays.
+            Leave empty to disable.
+          default: []
+          selector:
+            entity:
+              domain: media_player
+              multiple: true
+        duck_volume:
+          name: Music volume while ringing (%)
+          default: 15
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 5
+              unit_of_measurement: "%"
+        flash_lights:
+          name: Flash these lights with the announcement
+          description: >
+            Flash together with the TTS announcement (same house mode and
+            time window). The previous light state is restored afterwards.
+            Leave empty to disable.
+          default: []
+          selector:
+            entity:
+              domain: light
+              multiple: true
+        flash_count:
+          name: Number of flashes
+          default: 3
+          selector:
+            number:
+              min: 1
+              max: 10
+              step: 1
+        flash_only_in_window:
+          name: Flash lights only within the announcement time window
+          description: Off = lights also flash outside the time window (house mode still applies).
+          default: true
+          selector:
+            boolean:
+    spam_section:
+      name: Spam
+      icon: mdi:phone-cancel
+      collapsed: true
+      input:
+        spam_list:
+          name: To-do list with spam numbers (optional)
+          description: >
+            One number per entry (text after the first space is ignored, e.g.
+            "0900123456 advertising"). End with * for a prefix, e.g. "0900*".
+            Spam calls are ignored completely. Leave empty to disable.
+          default: ""
+          selector:
+            entity:
+              domain: todo
+        spam_hidden:
+          name: Treat calls with hidden number as spam
+          default: false
+          selector:
+            boolean:
 
 mode: parallel
 max: 5
@@ -136,18 +274,55 @@ triggers:
   - trigger: state
     entity_id: !input call_monitor
     to: ringing
+    id: ringing
+  # "Spam" button in the missed call notification
+  - trigger: event
+    event_type: mobile_app_notification_action
+    id: spam_button
+
+conditions:
+  - "{{ trigger.id == 'ringing' or (trigger.event.data.action | default('') | string).startswith('FRITZBOX_SPAM_') }}"
 
 actions:
+  # Spam button pressed -> add number to spam list
+  - if:
+      - "{{ trigger.id == 'spam_button' }}"
+    then:
+      - variables:
+          spam_list_btn: !input spam_list
+      - if:
+          - "{{ spam_list_btn not in ['', none] }}"
+        then:
+          - action: todo.add_item
+            target:
+              entity_id: "{{ spam_list_btn }}"
+            data:
+              item: "{{ trigger.event.data.action | replace('FRITZBOX_SPAM_', '') }}"
+      - stop: Number added to spam list
+
   - variables:
       lang: !input language
       sensor: !input call_monitor
       notify_devices: !input notify_devices
-      announcement_template: !input announcement_text
-      push_title: !input push_title
-      push_template: !input push_text
+      notify_mode: !input notify_mode
+      duck_players: !input duck_players
+      announce_players: !input media_players
+      duck_volume: !input duck_volume
+      flash_lights: !input flash_lights
+      flash_count: !input flash_count
+      spam_list: !input spam_list
+      spam_hidden: !input spam_hidden
+      browser_ids: !input browser_ids
+      popup_keep_missed: !input popup_keep_missed
+      flash_only_in_window: !input flash_only_in_window
+      time_from: !input time_from
+      time_to: !input time_to
+      announcement_input: !input announcement_text
+      push_title_input: !input push_title
+      push_text_input: !input push_text
       todo_list: !input todo_list
+      list_url: !input list_url
       volume: !input volume
-      delay: !input delay
       mode_entity: !input house_mode_entity
       mode_states: !input house_mode_states
       am_ids_raw: !input answering_machine_ids
@@ -156,45 +331,142 @@ actions:
         {{ {
           'de': {'unknown': 'unbekannter Nummer', 'missed': 'Verpasster Anruf',
                  'call_back': 'Zurückrufen', 'show_list': 'Liste anzeigen',
-                 'am': ' (Anrufbeantworter)', 'date_fmt': '%d.%m.%Y',
-                 'item': '{caller} am {date} um {time} Uhr'},
+                 'am': ' (Anrufbeantworter)', 'spam': 'Spam', 'date_fmt': '%d.%m.%Y',
+                 'item': '{caller} am {date} um {time} Uhr',
+                 'announce': 'Achtung, Anruf von {caller}', 'push_title': 'Anruf',
+                 'push_text': 'Anruf von {caller} am {date} um {time} Uhr',
+                 'popup_missed': 'Verpasste Anrufe', 'hidden': 'Unterdrückte Nummer'},
           'en': {'unknown': 'unknown number', 'missed': 'Missed call',
                  'call_back': 'Call back', 'show_list': 'Show list',
-                 'am': ' (answering machine)', 'date_fmt': '%Y-%m-%d',
-                 'item': '{caller} on {date} at {time}'}
+                 'am': ' (answering machine)', 'spam': 'Spam', 'date_fmt': '%Y-%m-%d',
+                 'item': '{caller} on {date} at {time}',
+                 'announce': 'Incoming call from {caller}', 'push_title': 'Incoming call',
+                 'push_text': 'Call from {caller} on {date} at {time}',
+                 'popup_missed': 'Missed calls', 'hidden': 'Hidden number'}
         }[lang] }}
+      announcement_template: "{{ announcement_input if announcement_input else t.announce }}"
+      push_title: "{{ push_title_input if push_title_input else t.push_title }}"
+      push_template: "{{ push_text_input if push_text_input else t.push_text }}"
       date: "{{ now().strftime(t.date_fmt) }}"
       time: "{{ now().strftime('%H:%M') }}"
       date_iso: "{{ now().strftime('%Y-%m-%d') }}"
       tag: "call_{{ now().timestamp() | int }}"
       number: "{{ state_attr(sensor, 'from') or '' }}"
-      caller: >
+      caller_name: >
         {% set n = state_attr(sensor, 'from_name') %}
+        {{ n if n and n != 'unknown' else '' }}
+      caller: >
+        {% set n = caller_name %}
         {{ n if n and n != 'unknown' else (number if number else t.unknown) }}
 
-  # 1. Notification to Companion apps (immediately, always)
+  # Spam check -> ignore call completely
+  - if:
+      - "{{ spam_hidden and number == '' }}"
+    then:
+      - stop: Hidden number treated as spam
+  - if:
+      - "{{ spam_list not in ['', none] and number != '' }}"
+    then:
+      - action: todo.get_items
+        target:
+          entity_id: "{{ spam_list }}"
+        data:
+          status: needs_action
+        response_variable: spam_result
+      - variables:
+          is_spam: >
+            {% set ns = namespace(hit=false) %}
+            {% set n = number | regex_replace('[^0-9]', '') %}
+            {% for i in spam_result[spam_list]['items'] %}
+              {% set e = (i.summary | trim).split(' ')[0] %}
+              {% set d = e | regex_replace('[^0-9]', '') %}
+              {% if d and n %}
+                {% if e.endswith('*') %}
+                  {% if n.startswith(d) %}{% set ns.hit = true %}{% endif %}
+                {% else %}
+                  {% set a = d.lstrip('0') %}{% set b = n.lstrip('0') %}
+                  {% if a == b or (a | length >= 7 and b.endswith(a))
+                        or (b | length >= 7 and a.endswith(b)) %}
+                    {% set ns.hit = true %}
+                  {% endif %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.hit }}
+      - if:
+          - "{{ is_spam }}"
+        then:
+          - stop: Spam call ignored
+
+  # Caller popup on the wall tablet (browser_mod)
+  - if:
+      - "{{ browser_ids | count > 0 }}"
+    then:
+      - action: browser_mod.popup
+        continue_on_error: true
+        data:
+          browser_id: "{{ browser_ids }}"
+          title: "{{ push_title }}"
+          dismissable: true
+          content:
+            type: markdown
+            content: "# {{ caller }}\n\n{{ date }} · {{ time }}"
+
+  # 0. Lower music on playing players, remember previous volume
+  - variables:
+      # players that get the announcement now are not lowered (announcement would be too quiet)
+      announce_now: >
+        {% set n = now().strftime('%H:%M:%S') %}
+        {% set f = time_from | string %}{% set u = time_to | string %}
+        {% set win = (f <= n < u) if f <= u else (n >= f or n < u) %}
+        {{ win and (mode_entity in ['', none] or states(mode_entity) in mode_states) }}
+      duck_saved: >
+        {% set ns = namespace(l=[]) %}
+        {% for p in duck_players %}
+          {% if is_state(p, 'playing') and state_attr(p, 'volume_level') is number
+                and not (announce_now and p in announce_players) %}
+            {% set ns.l = ns.l + [{'entity': p, 'volume': state_attr(p, 'volume_level')}] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.l }}
   - repeat:
-      for_each: "{{ notify_devices }}"
+      for_each: "{{ duck_saved }}"
       sequence:
-        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+        - action: media_player.volume_set
           continue_on_error: true
+          target:
+            entity_id: "{{ repeat.item.entity }}"
           data:
-            title: "{{ push_title }}"
-            message: >
-              {{ push_template
-                 | replace('{caller}', caller) | replace('{anrufer}', caller)
-                 | replace('{date}', date) | replace('{datum}', date)
-                 | replace('{time}', time) | replace('{uhrzeit}', time) }}
-            data:
-              tag: "{{ tag }}"
+            volume_level: "{{ [duck_volume / 100, repeat.item.volume] | min }}"
 
-  # 2. Wait X seconds for answer / hang-up
-  - wait_template: "{{ not is_state(sensor, 'ringing') }}"
-    timeout:
-      seconds: "{{ delay }}"
-    continue_on_timeout: true
+  # 1. Call notification (mode: immediately)
+  - if:
+      - "{{ notify_mode == 'instant' }}"
+    then:
+      - repeat:
+          for_each: "{{ notify_devices }}"
+          sequence:
+            - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+              continue_on_error: true
+              data:
+                title: "{{ push_title }}"
+                message: >
+                  {{ push_template
+                     | replace('{caller}', caller) | replace('{anrufer}', caller)
+                     | replace('{date}', date) | replace('{datum}', date)
+                     | replace('{time}', time) | replace('{uhrzeit}', time) }}
+                data:
+                  tag: "{{ tag }}"
 
-  # 3. Still ringing -> TTS announcement (house mode + time window)
+  - variables:
+      still_ringing: "{{ is_state(sensor, 'ringing') }}"
+      mode_ok: "{{ mode_entity in ['', none] or states(mode_entity) in mode_states }}"
+      in_window: >
+        {% set n = now().strftime('%H:%M:%S') %}
+        {% set f = time_from | string %}{% set u = time_to | string %}
+        {{ (f <= n < u) if f <= u else (n >= f or n < u) }}
+
+  # 2. TTS announcement while ringing (house mode + time window)
   - if:
       - "{{ is_state(sensor, 'ringing') }}"
       - "{{ mode_entity in ['', none] or states(mode_entity) in mode_states }}"
@@ -220,6 +492,36 @@ actions:
                | replace('{caller}', caller) | replace('{anrufer}', caller)
                | replace('{date}', date) | replace('{datum}', date)
                | replace('{time}', time) | replace('{uhrzeit}', time) }}
+
+  # 3. Flash lights (house mode, optionally time window)
+  - if:
+      - "{{ flash_lights | count > 0 and still_ringing and mode_ok }}"
+      - "{{ in_window or not flash_only_in_window }}"
+    then:
+      - action: scene.create
+        data:
+          scene_id: "fritzbox_flash_{{ tag }}"
+          snapshot_entities: "{{ flash_lights }}"
+      - repeat:
+          count: "{{ flash_count | int }}"
+          sequence:
+            - action: light.toggle
+              target:
+                entity_id: "{{ flash_lights }}"
+            - delay:
+                milliseconds: 700
+            - action: light.toggle
+              target:
+                entity_id: "{{ flash_lights }}"
+            - delay:
+                milliseconds: 700
+      - action: scene.turn_on
+        target:
+          entity_id: "scene.fritzbox_flash_{{ tag }}"
+      - action: scene.delete
+        continue_on_error: true
+        target:
+          entity_id: "scene.fritzbox_flash_{{ tag }}"
 
   # 4. Wait until it stops ringing (max. 5 min)
   - wait_template: "{{ not is_state(sensor, 'ringing') }}"
@@ -252,17 +554,30 @@ actions:
                     {% set tel = ('tel:' if is_apple else 'deep-link://tel:') ~ number %}
                     {% set b = b + [{'action': 'URI', 'title': t.call_back, 'uri': tel}] %}
                   {% endif %}
+                  {% if number and spam_list not in ['', none] %}
+                    {% set b = b + [{'action': 'FRITZBOX_SPAM_' ~ number, 'title': t.spam}] %}
+                  {% endif %}
                   {% if todo_list not in ['', none] %}
-                    {% set b = b + [{'action': 'URI', 'title': t.show_list, 'uri': '/todo?entity_id=' ~ todo_list}] %}
+                    {% set b = b + [{'action': 'URI', 'title': t.show_list, 'uri': list_url if list_url else '/todo?entity_id=' ~ todo_list}] %}
                   {% endif %}
                   {{ b }}
+            # remove the first notification so the new one alerts and shows its buttons
+            - if:
+                - "{{ notify_mode != 'missed_only' }}"
+              then:
+                - action: "notify.mobile_app_{{ slug }}"
+                  continue_on_error: true
+                  data:
+                    message: clear_notification
+                    data:
+                      tag: "{{ tag }}"
             - action: "notify.mobile_app_{{ slug }}"
               continue_on_error: true
               data:
                 title: "{{ t.missed }}"
                 message: "{{ item_text }}"
                 data:
-                  tag: "{{ tag }}"
+                  tag: "missed_{{ tag }}"
                   actions: "{{ buttons }}"
 
   # 7. Missed -> store in to-do list
@@ -274,4 +589,82 @@ actions:
           entity_id: "{{ todo_list }}"
         data:
           item: "{{ item_text }}"
-          description: "{{ date_iso }}"
+          # date|time|number|name|am  (read by the example sensor / card)
+          description: >-
+            {{ date_iso }}|{{ time }}|{{ number }}|{{ caller_name | replace('|', '/') }}|{{ 'am' if by_am else '' }}
+
+  # Popup after the call: missed -> list of open missed calls (stays open), otherwise close
+  - if:
+      - "{{ browser_ids | count > 0 }}"
+    then:
+      - if:
+          - "{{ missed and popup_keep_missed }}"
+        then:
+          - if:
+              - "{{ todo_list not in ['', none] }}"
+            then:
+              - action: todo.get_items
+                target:
+                  entity_id: "{{ todo_list }}"
+                data:
+                  status: needs_action
+                response_variable: open_calls
+              - variables:
+                  popup_md: >
+                    {% set today = now().strftime('%Y-%m-%d') %}
+                    {% set ns = namespace(rows=[]) %}
+                    {% for i in open_calls[todo_list]['items'] %}
+                      {% set p = (i.description | default('', true)).split('|') %}
+                      {% if p | count >= 2 %}
+                        {% set who = (p[3] if p | count > 3 and p[3] else '') or (p[2] if p | count > 2 and p[2] else '') or t.hidden %}
+                        {% set d = p[0][:10] %}
+                        {% set when = (p[1] if d == today else (strptime(d, '%Y-%m-%d', none).strftime(t.date_fmt) if strptime(d, '%Y-%m-%d', none) else d) ~ ' ' ~ p[1]) %}
+                        {% set am = p | count > 4 and p[4] == 'am' %}
+                        {% set ns.rows = ns.rows + [{'k': d ~ p[1], 'line': '<ha-icon icon="' ~ ('mdi:voicemail' if am else 'mdi:phone-missed') ~ '"></ha-icon> **' ~ who ~ '** · ' ~ when ~ (t.am if am else '')}] %}
+                      {% else %}
+                        {% set ns.rows = ns.rows + [{'k': '', 'line': '<ha-icon icon="mdi:phone-missed"></ha-icon> ' ~ i.summary}] %}
+                      {% endif %}
+                    {% endfor %}
+                    {{ (ns.rows | sort(attribute='k', reverse=true) | map(attribute='line') | list | join('\n\n')) if ns.rows else item_text }}
+                  popup_count: "{{ open_calls[todo_list]['items'] | count }}"
+              - action: browser_mod.popup
+                continue_on_error: true
+                data:
+                  browser_id: "{{ browser_ids }}"
+                  title: "{{ t.popup_missed }} ({{ popup_count }})"
+                  dismissable: true
+                  content:
+                    type: markdown
+                    content: "{{ popup_md }}"
+            else:
+              - action: browser_mod.popup
+                continue_on_error: true
+                data:
+                  browser_id: "{{ browser_ids }}"
+                  title: "{{ t.missed }}"
+                  dismissable: true
+                  content:
+                    type: markdown
+                    content: "# {{ caller }}\n\n{{ date }} · {{ time }}"
+        else:
+          - action: browser_mod.close_popup
+            continue_on_error: true
+            data:
+              browser_id: "{{ browser_ids }}"
+
+  # 8. Restore music volume after the call has ended
+  - if:
+      - "{{ duck_saved | count > 0 }}"
+    then:
+      - wait_template: "{{ is_state(sensor, 'idle') }}"
+        timeout: "02:00:00"
+        continue_on_timeout: true
+      - repeat:
+          for_each: "{{ duck_saved }}"
+          sequence:
+            - action: media_player.volume_set
+              continue_on_error: true
+              target:
+                entity_id: "{{ repeat.item.entity }}"
+              data:
+                volume_level: "{{ repeat.item.volume }}"
