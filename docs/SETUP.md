@@ -26,6 +26,8 @@
 | Language | All built-in texts; leave the text fields empty to use them |
 | House mode entity / modes | Optional; leave empty to announce regardless |
 | Announce from / until | Time window for the TTS announcement |
+| Schedule helper | Optional; different times per weekday, replaces the fixed window |
+| Workday sensor / holiday times | Optional; on public holidays (Mon–Fri) the holiday times are used |
 | When to send the call notification | Immediately / only when missed |
 | "Show list" button target | Dashboard path of your own view (see section 7); empty = to-do list |
 | Lower music | Players that get quieter while ringing; volume is restored after the call |
@@ -44,6 +46,13 @@
 | Trigger switch | `input_boolean` for Google Home, turned off again automatically |
 | Delete after reading | Only the entries that were read out |
 | Keep days / delete completed / cleanup time | Nightly cleanup |
+
+### Allowed times
+
+Priority: **holiday times** (if a Workday sensor is set and today is a public holiday Mon–Fri) → **schedule helper** (if set) → **fixed window** "Announce from / until".
+
+- Schedule helper: *Settings → Devices & services → Helpers → Create helper → Schedule*, draw the allowed times per weekday.
+- Holidays: add the [Workday](https://www.home-assistant.io/integrations/workday/) integration for your country / state and select its binary_sensor.
 
 ## 4. Google Home (optional)
 

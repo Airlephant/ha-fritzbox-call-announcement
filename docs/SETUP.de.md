@@ -36,6 +36,8 @@ In den Beispielkarten (`examples/`) `lang` auf `'de'` setzen und die mit `# DE:`
 | Language | Alle eingebauten Texte; Textfelder leer lassen, um sie zu nutzen |
 | House mode entity / modes | Optional; leer = unabhängig vom Hausmodus |
 | Announce from / until | Zeitfenster für die TTS-Ansage |
+| Schedule helper | Optional; unterschiedliche Zeiten pro Wochentag, ersetzt das feste Zeitfenster |
+| Workday sensor / holiday times | Optional; an Feiertagen (Mo–Fr) gelten die Feiertagszeiten |
 | When to send the call notification | Sofort / nur bei verpasst |
 | "Show list" button target | Dashboard-Pfad der eigenen Ansicht (siehe Abschnitt 7); leer = To-do-Liste |
 | Lower music | Player, die beim Klingeln leiser werden; danach alte Lautstärke |
@@ -54,6 +56,13 @@ In den Beispielkarten (`examples/`) `lang` auf `'de'` setzen und die mit `# DE:`
 | Trigger switch | `input_boolean` für Google Home, wird automatisch wieder ausgeschaltet |
 | Delete after reading | Nur die vorgelesenen Einträge |
 | Keep days / delete completed / cleanup time | Nächtliches Aufräumen |
+
+### Erlaubte Zeiten
+
+Reihenfolge: **Feiertagszeiten** (wenn ein Workday-Sensor gesetzt ist und heute ein Feiertag Mo–Fr ist) → **Zeitplan-Helfer** (wenn gesetzt) → **festes Zeitfenster** „Announce from / until“.
+
+- Zeitplan-Helfer: *Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Zeitplan*, die erlaubten Zeiten pro Wochentag einzeichnen.
+- Feiertage: die Integration [Workday](https://www.home-assistant.io/integrations/workday/) für dein Land / Bundesland hinzufügen und ihren binary_sensor auswählen.
 
 ## 4. Google Home (optional)
 

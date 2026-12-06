@@ -36,6 +36,7 @@ blueprint:
               domain: sensor
     conditions_section:
       name: Conditions (announcement and lights)
+      description: House mode and allowed times. Times can come from a fixed window, a schedule helper and holiday times.
       icon: mdi:home-clock
       input:
         house_mode_entity:
@@ -54,14 +55,47 @@ blueprint:
           selector:
             text:
               multiple: true
+        schedule_entity:
+          name: Schedule helper (optional)
+          description: >
+            Schedule helper (Settings → Helpers → Schedule) with the times when
+            announcements are allowed, e.g. different times per weekday.
+            If set, it replaces "Announce from / until".
+          default: ""
+          selector:
+            entity:
+              domain: schedule
         time_from:
           name: Announce from
+          description: Used when no schedule helper is set.
           default: "06:30:00"
           selector:
             time:
         time_to:
           name: Announce until
+          description: Used when no schedule helper is set.
           default: "21:30:00"
+          selector:
+            time:
+        workday_sensor:
+          name: Workday sensor for holidays (optional)
+          description: >
+            binary_sensor of the Workday integration. On public holidays
+            (Monday–Friday, sensor off) the holiday times below are used
+            instead of the schedule / time window.
+          default: ""
+          selector:
+            entity:
+              domain: binary_sensor
+              integration: workday
+        holiday_from:
+          name: Announce from on holidays
+          default: "08:00:00"
+          selector:
+            time:
+        holiday_to:
+          name: Announce until on holidays
+          default: "22:00:00"
           selector:
             time:
     announcement_section:
@@ -317,6 +351,24 @@ actions:
       flash_only_in_window: !input flash_only_in_window
       time_from: !input time_from
       time_to: !input time_to
+      schedule_entity: !input schedule_entity
+      workday_sensor: !input workday_sensor
+      holiday_from: !input holiday_from
+      holiday_to: !input holiday_to
+      # one place for "announcements allowed now": holiday times > schedule > fixed window
+      in_window: >
+        {% set n = now().strftime('%H:%M:%S') %}
+        {% set is_holiday = workday_sensor not in ['', none]
+             and is_state(workday_sensor, 'off') and now().weekday() < 5 %}
+        {% if is_holiday %}
+          {% set f = holiday_from | string %}{% set u = holiday_to | string %}
+          {{ (f <= n < u) if f <= u else (n >= f or n < u) }}
+        {% elif schedule_entity not in ['', none] %}
+          {{ is_state(schedule_entity, 'on') }}
+        {% else %}
+          {% set f = time_from | string %}{% set u = time_to | string %}
+          {{ (f <= n < u) if f <= u else (n >= f or n < u) }}
+        {% endif %}
       announcement_input: !input announcement_text
       push_title_input: !input push_title
       push_text_input: !input push_text
@@ -421,10 +473,7 @@ actions:
   - variables:
       # players that get the announcement now are not lowered (announcement would be too quiet)
       announce_now: >
-        {% set n = now().strftime('%H:%M:%S') %}
-        {% set f = time_from | string %}{% set u = time_to | string %}
-        {% set win = (f <= n < u) if f <= u else (n >= f or n < u) %}
-        {{ win and (mode_entity in ['', none] or states(mode_entity) in mode_states) }}
+        {{ in_window and (mode_entity in ['', none] or states(mode_entity) in mode_states) }}
       duck_saved: >
         {% set ns = namespace(l=[]) %}
         {% for p in duck_players %}
@@ -466,18 +515,12 @@ actions:
   - variables:
       still_ringing: "{{ is_state(sensor, 'ringing') }}"
       mode_ok: "{{ mode_entity in ['', none] or states(mode_entity) in mode_states }}"
-      in_window: >
-        {% set n = now().strftime('%H:%M:%S') %}
-        {% set f = time_from | string %}{% set u = time_to | string %}
-        {{ (f <= n < u) if f <= u else (n >= f or n < u) }}
 
-  # 2. TTS announcement while ringing (house mode + time window)
+  # 2. TTS announcement while ringing (house mode + allowed times)
   - if:
       - "{{ is_state(sensor, 'ringing') }}"
       - "{{ mode_entity in ['', none] or states(mode_entity) in mode_states }}"
-      - condition: time
-        after: !input time_from
-        before: !input time_to
+      - "{{ in_window }}"
     then:
       - if:
           - "{{ volume > 0 }}"
