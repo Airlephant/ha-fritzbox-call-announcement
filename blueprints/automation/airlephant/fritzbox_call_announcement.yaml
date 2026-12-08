@@ -115,7 +115,7 @@ blueprint:
               multiple: true
         volume:
           name: Announcement volume (%)
-          description: 0 = do not change volume
+          description: 0 = do not change volume. The previous volume is restored after the call.
           default: 0
           selector:
             number:
@@ -479,7 +479,8 @@ actions:
         {% for p in duck_players %}
           {% if is_state(p, 'playing') and state_attr(p, 'volume_level') is number
                 and not (announce_now and p in announce_players) %}
-            {% set ns.l = ns.l + [{'entity': p, 'volume': state_attr(p, 'volume_level')}] %}
+            {% set v = state_attr(p, 'volume_level') %}
+            {% set ns.l = ns.l + [{'entity': p, 'volume': v, 'set': [duck_volume / 100, v] | min}] %}
           {% endif %}
         {% endfor %}
         {{ ns.l }}
@@ -515,6 +516,19 @@ actions:
   - variables:
       still_ringing: "{{ is_state(sensor, 'ringing') }}"
       mode_ok: "{{ mode_entity in ['', none] or states(mode_entity) in mode_states }}"
+
+  # remember the volume of the announcement players before it is changed
+  - variables:
+      announce_saved: >
+        {% set ns = namespace(l=[]) %}
+        {% if volume > 0 and announce_now and is_state(sensor, 'ringing') %}
+          {% for p in announce_players %}
+            {% if state_attr(p, 'volume_level') is number %}
+              {% set ns.l = ns.l + [{'entity': p, 'volume': state_attr(p, 'volume_level'), 'set': volume / 100}] %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        {{ ns.l }}
 
   # 2. TTS announcement while ringing (house mode + allowed times)
   - if:
@@ -700,19 +714,28 @@ actions:
             data:
               browser_id: "{{ browser_ids }}"
 
-  # 8. Restore music volume after the call has ended
+  # 8. Restore volumes (lowered music players and announcement players) after the call has ended
+  - variables:
+      restore_list: "{{ duck_saved + announce_saved }}"
   - if:
-      - "{{ duck_saved | count > 0 }}"
+      - "{{ restore_list | count > 0 }}"
     then:
       - wait_template: "{{ is_state(sensor, 'idle') }}"
         timeout: "02:00:00"
         continue_on_timeout: true
       - repeat:
-          for_each: "{{ duck_saved }}"
+          for_each: "{{ restore_list }}"
           sequence:
-            - action: media_player.volume_set
-              continue_on_error: true
-              target:
-                entity_id: "{{ repeat.item.entity }}"
-              data:
-                volume_level: "{{ repeat.item.volume }}"
+            # only restore if the volume is still the one set by this automation
+            # (skip if it was changed by hand or already restored, e.g. by Music Assistant)
+            - if:
+                - >
+                  {% set cur = state_attr(repeat.item.entity, 'volume_level') %}
+                  {{ cur is number and (cur - repeat.item.set) | abs < 0.02 }}
+              then:
+                - action: media_player.volume_set
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ repeat.item.entity }}"
+                  data:
+                    volume_level: "{{ repeat.item.volume }}"
