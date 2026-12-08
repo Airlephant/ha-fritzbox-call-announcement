@@ -31,7 +31,7 @@ Eingehende AVM FRITZ!Box-Anrufe in Home Assistant ansagen (TTS, Benachrichtigung
 | Blueprint | What it does |
 |---|---|
 | `fritzbox_call_announcement.yaml` | Announces the caller via TTS while ringing, notifies Companion apps, stores missed calls in a to-do list |
-| `fritzbox_missed_calls.yaml` | Reads out missed calls (today / yesterday / both / all) via Assist, a switch (e.g. Google Home) or manually; nightly cleanup |
+| `fritzbox_missed_calls.yaml` | Reads out missed calls (today / yesterday / both / all) via Assist, a switch (for example Google Home) or manually; nightly cleanup |
 
 ### Features
 
@@ -63,7 +63,7 @@ Eingehende AVM FRITZ!Box-Anrufe in Home Assistant ansagen (TTS, Benachrichtigung
 2. Add the integration **AVM FRITZ!Box Call Monitor** in Home Assistant.
 3. Import both blueprints with the buttons above and create an automation from each.
 
-**Full setup guide: [docs/SETUP.md](docs/SETUP.md)**
+**Full setup guide: [docs/SETUP.md](docs/SETUP.md)** · Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ---
 
@@ -104,7 +104,7 @@ Eingehende AVM FRITZ!Box-Anrufe in Home Assistant ansagen (TTS, Benachrichtigung
 2. In Home Assistant die Integration **AVM FRITZ!Box Call Monitor** hinzufügen.
 3. Beide Blueprints über die Buttons oben importieren und daraus je eine Automation erstellen.
 
-**Ausführliche Einrichtung: [docs/SETUP.de.md](docs/SETUP.de.md)**
+**Ausführliche Einrichtung: [docs/SETUP.de.md](docs/SETUP.de.md)** · Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
 ---
 

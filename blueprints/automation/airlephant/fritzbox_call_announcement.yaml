@@ -1,15 +1,24 @@
 blueprint:
   name: FRITZ!Box call announcement
-  description: >
-    Incoming calls from the FRITZ!Box call monitor: TTS announcement while
-    ringing (optionally limited by house mode and time window), Companion
-    app notification, wall tablet popup (browser_mod), music ducking and
-    light flashing. Missed calls (not answered, or answered by the answering
-    machine) are stored in a to-do list and shown as a "missed call"
-    notification with "Call back", "Spam" and "Show list" buttons.
+  description: |
+    Announces incoming **AVM FRITZ!Box** calls and keeps track of missed calls.
+
+    **What it does**
+    - TTS announcement while ringing, optionally limited by house mode and allowed times (fixed window, schedule helper, holidays)
+    - Companion app notification; missed calls get **Call back**, **Spam** and **Show list** buttons
+    - Missed calls (not answered or answered by the answering machine) are stored in a to-do list
+    - Optional: wall tablet popup, lower playing music, flash lights, spam list
+
+    **Requirements**
+    - FRITZ!Box Call Monitor integration
+    - A TTS engine and media players
+    - Optional: Local To-do, Companion app, browser_mod, Workday integration
+
+    Setup guide: https://github.com/airlephant/ha-fritzbox-call-announcement
   domain: automation
   author: airlephant
-  source_url: https://github.com/airlephant/ha-fritzbox-call-announcement/blob/main/blueprints/automation/airlephant/fritzbox_call_announcement.yaml
+  homeassistant:
+    min_version: 2025.7.0
   input:
     basics_section:
       name: Basics
@@ -50,7 +59,7 @@ blueprint:
                 - select
         house_mode_states:
           name: House modes that allow announcements
-          description: Exact option names of the house mode entity, e.g. "Home".
+          description: Exact option names of the house mode entity, for example "Home".
           default: []
           selector:
             text:
@@ -59,7 +68,7 @@ blueprint:
           name: Schedule helper (optional)
           description: >
             Schedule helper (Settings → Helpers → Schedule) with the times when
-            announcements are allowed, e.g. different times per weekday.
+            announcements are allowed, for example different times per weekday.
             If set, it replaces "Announce from / until".
           default: ""
           selector:
@@ -181,7 +190,7 @@ blueprint:
         list_url:
           name: '"Show list" button target (optional)'
           description: >
-            Dashboard path opened by the "Show list" button, e.g.
+            Dashboard path opened by the "Show list" button, for example
             /dashboard-calls/missed. Leave empty to open the to-do list.
           default: ""
           selector:
@@ -214,7 +223,7 @@ blueprint:
         browser_ids:
           name: browser_mod popup on these browsers (optional)
           description: >
-            browser_mod browser IDs (e.g. the wall tablet). Shows a popup with the
+            browser_mod browser IDs (for example the wall tablet). Shows a popup with the
             caller while it is ringing. Requires browser_mod. Leave empty to disable.
           default: []
           selector:
@@ -274,6 +283,7 @@ blueprint:
               min: 1
               max: 10
               step: 1
+              unit_of_measurement: flashes
         flash_only_in_window:
           name: Flash lights only within the announcement time window
           description: Off = lights also flash outside the time window (house mode still applies).
@@ -288,8 +298,8 @@ blueprint:
         spam_list:
           name: To-do list with spam numbers (optional)
           description: >
-            One number per entry (text after the first space is ignored, e.g.
-            "0900123456 advertising"). End with * for a prefix, e.g. "0900*".
+            One number per entry (text after the first space is ignored, for example
+            "0900123456 advertising"). End with * for a prefix, for example "0900*".
             Spam calls are ignored completely. Leave empty to disable.
           default: ""
           selector:
@@ -727,7 +737,7 @@ actions:
           for_each: "{{ restore_list }}"
           sequence:
             # only restore if the volume is still the one set by this automation
-            # (skip if it was changed by hand or already restored, e.g. by Music Assistant)
+            # (skip if it was changed by hand or already restored, for example by Music Assistant)
             - if:
                 - >
                   {% set cur = state_attr(repeat.item.entity, 'volume_level') %}

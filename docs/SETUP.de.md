@@ -106,6 +106,10 @@ Texte im Anrufansage-Blueprint unterstützen `{caller}`, `{date}`, `{time}` bzw.
 | `ringing` → `talking`, `device` 40–44 (Anrufbeantworter) | verpasst, Zusatz „(Anrufbeantworter)“ |
 | `ringing` → `talking`, anderes Gerät | angenommen, nicht gespeichert |
 
+## Aktualisieren
+
+Home Assistant merkt sich die Import-Adresse. Zum Aktualisieren unter *Einstellungen → Automationen & Szenen → Blueprints* beim Blueprint das ⋮-Menü öffnen und **Blueprint erneut importieren** wählen. Deine Automationen behalten ihre Einstellungen; neue Optionen starten mit ihrem Standardwert. Was sich geändert hat, steht im [CHANGELOG](../CHANGELOG.md).
+
 ## Fehlersuche
 
 - **Ungültige Authentifizierung:** Benutzernamen prüfen (Groß-/Kleinschreibung), Passwort ohne Sonderzeichen testen, Hinweis zu Subnetz / VLAN oben beachten.

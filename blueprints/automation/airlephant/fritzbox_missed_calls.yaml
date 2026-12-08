@@ -1,16 +1,24 @@
 blueprint:
   name: FRITZ!Box missed calls
-  description: >
-    Reads out missed calls from a to-do list (filled by the "FRITZ!Box call
-    announcement" blueprint), filtered by period (today, yesterday,
-    today + yesterday, all).
-    Assist with period ("missed calls today") reads out directly;
-    without period, the Assist satellite asks back which period.
-    Switch (e.g. for Google Home) or manual run: default period on the
-    selected media players. Cleans up the list every night.
+  description: |
+    Reads out the missed calls stored by the **FRITZ!Box call announcement** blueprint.
+
+    **What it does**
+    - Voice command via Assist, with or without period (today, yesterday, both, all)
+    - Without a period, the Assist satellite asks back which period to read out
+    - Switch (for example for Google Home) or manual run: default period on the selected media players
+    - Nightly cleanup of old and completed entries
+
+    **Requirements**
+    - The to-do list filled by the "FRITZ!Box call announcement" blueprint
+    - A TTS engine and media players
+    - Optional: Assist satellite, an input_boolean exposed to Google Assistant
+
+    Setup guide: https://github.com/airlephant/ha-fritzbox-call-announcement
   domain: automation
   author: airlephant
-  source_url: https://github.com/airlephant/ha-fritzbox-call-announcement/blob/main/blueprints/automation/airlephant/fritzbox_missed_calls.yaml
+  homeassistant:
+    min_version: 2025.7.0
   input:
     basics_section:
       name: Basics
@@ -90,7 +98,7 @@ blueprint:
       collapsed: true
       input:
         trigger_switch:
-          name: Trigger switch (e.g. for Google Home)
+          name: Trigger switch (for example for Google Home)
           description: >
             input_boolean exposed to Google. Turning it on starts the
             announcement (default period); it is turned off again automatically.
@@ -295,7 +303,7 @@ actions:
               satellite: "{{ sat }}"
           - set_conversation_response: "{{ t.wait }}"
           - stop: Follow-up question pending
-      # no satellite (e.g. typed in the app): default period
+      # no satellite (for example typed in the app): default period
 
   # ---------- Ask follow-up question ----------
   - if:

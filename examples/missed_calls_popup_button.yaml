@@ -2,7 +2,7 @@
 # Button, der die verpassten Anrufe als browser_mod-Popup öffnet (kein eigenes Dashboard nötig)
 #
 # Needs / Benötigt: browser_mod, examples/missed_calls_package.yaml
-# Add as manual card, e.g. on the wall tablet / Als manuelle Karte einfügen, z. B. auf dem Wandtablet.
+# Add as manual card, for example on the wall tablet / Als manuelle Karte einfügen, z. B. auf dem Wandtablet.
 # browser_id THIS = the popup opens on the device where the button was pressed
 #                   das Popup öffnet sich auf dem Gerät, auf dem gedrückt wurde
 # Set lang and the automation entity like in missed_calls_card.yaml
